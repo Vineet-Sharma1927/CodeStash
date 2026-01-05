@@ -1,0 +1,64 @@
+services:
+  # 1. The FastAPI Backend
+  api:
+    build: ./codestash-api # Point to the folder with the Python Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - QDRANT_URL=http://qdrant:6333
+      # Note: We use the service names "redis" and "qdrant" as hostnames!
+    depends_on:
+      - redis
+      - qdrant
+    volumes:
+      # Hot reloading: Map your local folder to the container
+      - ./codestash-api:/app
+
+  # Database (PostgreSQL)
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=codestash
+      - POSTGRES_PASSWORD=codestash123
+      - POSTGRES_DB=codestash
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  # 2. The Next.js Frontend
+  web:
+    build: 
+      context: .             # Set context to the Project Root
+      dockerfile: apps/web/Dockerfile  # Point to your Next.js folder
+    ports:
+      - "3000:3000"
+    environment:
+      # PostgreSQL connection for production
+      - DATABASE_URL=postgresql://codestash:codestash123@db:5432/codestash
+      # This connects the server-side of Next.js to the internal Docker API
+      - INTERNAL_API_URL=http://api:8000
+      # This connects the client-side (browser) to the exposed localhost API
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - api
+      - db
+
+  # 3. Redis (Cache)
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+
+  # 4. Qdrant (Vector DB for Embeddings)
+  qdrant:
+    image: qdrant/qdrant
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+
+volumes:
+  qdrant_storage:
+  postgres_data:

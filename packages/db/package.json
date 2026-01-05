@@ -1,0 +1,20 @@
+{
+  "name": "@codestash/db",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.5.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.8.9",
+    "prisma": "^5.5.2",
+    "typescript": "^5.2.2"
+  }
+}
